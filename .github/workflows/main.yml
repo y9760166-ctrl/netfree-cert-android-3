@@ -5,11 +5,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: if ls *.zip; then unzip -o '*.zip'; fi
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: gradle assembleDebug
+      - name: Build
+        run: |
+          find . -name '*.zip' -exec unzip -o {} \;
+          f=$(find . -name settings.gradle | head -n1)
+          cd "$(dirname "$f")"
+          sed -i 's/hasCaCert(/hasCaCertInstalled(/' app/src/main/java/il/netfreecert/MainActivity.java
+          gradle assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/"
       - uses: actions/upload-artifact@v4
-        with: { name: netfree-cert-apk, path: app/build/outputs/apk/debug/app-debug.apk }
+        with: { name: netfree-cert-apk, path: app-debug.apk }
